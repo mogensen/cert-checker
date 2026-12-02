@@ -2,9 +2,13 @@ name: Release with goreleaser
 
 on:
   push:
+    branches:
+      - main
     tags:
       - v*.*.*
   workflow_dispatch:
+
+concurrency: release
 
 jobs:
   release:
@@ -17,6 +21,15 @@ jobs:
         uses: actions/checkout@v2
         with:
           fetch-depth: 0
+      - name: Tag next patch version
+        if: github.ref == 'refs/heads/main'
+        run: |
+          # ponytail: always bumps patch; push a v*.*.* tag manually for minor/major
+          last=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n1)
+          IFS=. read -r maj min pat <<< "${last#v}"
+          next="v$maj.$min.$((pat+1))"
+          git tag "$next"
+          git push origin "$next"
       - name: Setup go
         uses: actions/setup-go@v2
         with:
